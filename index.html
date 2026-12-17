@@ -1,1 +1,71 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arıza Takip Sistemi</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef2f7;
+      margin: 0;
+      padding: 20px;
+    }
+    .kutu {
+      max-width: 750px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+    }
+    input, textarea, select, button {
+      width: 100%;
+      padding: 11px;
+      margin: 7px 0;
+      box-sizing: border-box;
+    }
+    button {
+      background: #1769aa;
+      color: white;
+      border: 0;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .kayit {
+      background: #f1f5f9;
+      padding: 12px;
+      margin-top: 12px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="kutu">
+  <h1>Arıza Takip Sistemi</h1>
+
+  <form id="arizaForm">
+    <input type="text" id="baslik" placeholder="Arıza başlığı" required>
+    <textarea id="aciklama" placeholder="Arıza açıklaması" required></textarea>
+    <input type="text" id="konum" placeholder="Arıza konumu" required>
+
+    <select id="durum">
+      <option value="Bekliyor">Bekliyor</option>
+      <option value="İşlemde">İşlemde</option>
+      <option value="Çözüldü">Çözüldü</option>
+    </select>
+
+    <button type="submit">Arıza Ekle</button>
+  </form>
+
+  <h2>Arıza Kayıtları</h2>
+  <div id="kayitlar">Kayıtlar yükleniyor...</div>
+</div>
+
+<script src="ayarlar.js"></script>
+<script src="ekran.js"></script>
+
+</body>
+</html>
+
