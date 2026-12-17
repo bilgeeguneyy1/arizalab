@@ -1,1 +1,189 @@
 
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canlı Dinleyici</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #10181c;
+      color: #e6eef0;
+    }
+    header {
+      padding: 15px;
+      background: #1b2a30;
+    }
+    h1 { font-size: 22px; }
+    .satir {
+      display: flex;
+      gap: 8px;
+    }
+    input {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+    }
+    button {
+      padding: 10px 15px;
+      background: #3fb6c9;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+    }
+    main { padding: 15px; }
+    h2 {
+      font-size: 16px;
+      color: #8fb3bc;
+    }
+    pre {
+      background: #1b2a30;
+      padding: 12px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      font-size: 13px;
+    }
+    li {
+      padding: 8px;
+      border-bottom: 1px solid #24363d;
+    }
+    .put { color: #7fe0a0; }
+    .patch { color: #ffd479; }
+    .sil { color: #ff8f8f; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📡 Canlı Dinleyici</h1>
+  <div class="satir">
+    <input id="dugum" value="ogrenciler">
+    <button id="dinle">Dinle</button>
+  </div>
+  <div id="durum">Bağlı değil</div>
+</header>
+
+<main>
+  <h2>Bu telefondaki kopya (son durum)</h2>
+  <pre id="kopya">null</pre>
+
+  <h2>Gelen olaylar (en yeni üstte)</h2>
+  <ul id="olaylar"></ul>
+</main>
+
+<script src="ayarlar.js"></script>
+<script src="ag.js"></script>
+
+<script>
+let kaynak = null;
+let kopya = null;
+
+function olayYaz(sinif, metin) {
+  const li = document.createElement("li");
+  li.className = sinif;
+  li.textContent = new Date().toLocaleTimeString("tr-TR") + " " + metin;
+  document.getElementById("olaylar").prepend(li);
+}
+
+function yolaYaz(path, deger) {
+  const parcalar = path.split("/").filter(p => p);
+
+  if (parcalar.length === 0) {
+    kopya = deger;
+    return;
+  }
+
+  if (kopya === null || typeof kopya !== "object") {
+    kopya = {};
+  }
+
+  let dugum = kopya;
+
+  for (const p of parcalar.slice(0, -1)) {
+    if (dugum[p] === null || typeof dugum[p] !== "object") {
+      dugum[p] = {};
+    }
+    dugum = dugum[p];
+  }
+
+  const son = parcalar[parcalar.length - 1];
+
+  if (deger === null) {
+    delete dugum[son];
+  } else {
+    dugum[son] = deger;
+  }
+}
+
+function kopyayiGoster() {
+  document.getElementById("kopya").textContent =
+    JSON.stringify(kopya, null, 2);
+}
+
+function dinle() {
+  if (kaynak) kaynak.close();
+
+  kopya = null;
+
+  const dugum = document.getElementById("dugum").value.trim();
+  const adres = AYAR.DB_URL + "/" + dugum + ".json";
+
+  kaynak = new EventSource(adres);
+
+  document.getElementById("durum").textContent =
+    "Bağlanıyor: /" + dugum;
+
+  kaynak.onopen = () => {
+    document.getElementById("durum").textContent =
+      "🟢 Bağlantı açık, /" + dugum + " dinleniyor";
+    olayYaz("put", "Bağlantı açıldı");
+  };
+
+  kaynak.onerror = () => {
+    document.getElementById("durum").textContent =
+      "🟠 Bağlantı koptu, yeniden deneniyor";
+  };
+
+  kaynak.addEventListener("put", e => {
+    const o = JSON.parse(e.data);
+    yolaYaz(o.path, o.data);
+    kopyayiGoster();
+
+    olayYaz("put", "put " + o.path + " → " +
+      JSON.stringify(o.data));
+  });
+
+  kaynak.addEventListener("patch", e => {
+    const o = JSON.parse(e.data);
+
+    for (const alan in o.data) {
+      yolaYaz(o.path.replace(/\/$/, "") + "/" + alan, o.data[alan]);
+    }
+
+    kopyayiGoster();
+    olayYaz("patch", "patch " + o.path);
+  });
+
+  kaynak.addEventListener("keep-alive", () => {
+    olayYaz("put", "Bağlantı canlı");
+  });
+
+  kaynak.addEventListener("cancel", () => {
+    olayYaz("sil", "Okuma izni kaldırıldı");
+  });
+}
+
+document.getElementById("dinle").addEventListener("click", dinle);
+window.addEventListener("load", dinle);
+</script>
+
+</body>
+</html>
+
